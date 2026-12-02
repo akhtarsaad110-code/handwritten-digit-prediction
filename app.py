@@ -3,71 +3,46 @@ import numpy as np
 import tensorflow as tf
 from PIL import Image
 
-# Page Configuration
-st.set_page_config(
-    page_title="Handwritten Digit Recognition",
-    page_icon="🔢",
-    layout="wide"
-)
+st.set_page_config(page_title="Handwritten Digit Recognition", page_icon="🔢", layout="wide")
 
-# Professional Styling
 st.markdown("""
     <style>
-    .main-header {
-        font-size: 42px;
-        font-weight: 800;
-        color: #4B6BFF;
-        text-align: center;
-        margin-bottom: 0px;
-    }
-    .sub-header {
-        font-size: 18px;
-        color: #A0A0A0;
-        text-align: center;
-        margin-bottom: 30px;
-    }
-    .stButton>button {
-        width: 100%;
-        background-color: #4B6BFF;
-        color: white;
-        border-radius: 8px;
-        font-weight: bold;
-    }
+    .main-header { font-size: 42px; font-weight: 800; color: #4B6BFF; text-align: center; margin-bottom: 0px; }
+    .sub-header { font-size: 18px; color: #A0A0A0; text-align: center; margin-bottom: 30px; }
     </style>
 """, unsafe_allow_html=True)
 
-# Header Section
 st.markdown('<p class="main-header">🔢 Handwritten Digit Recognition</p>', unsafe_allow_html=True)
-st.markdown('<p class="sub-header">Deep Learning CNN Model Powered by TensorFlow & Streamlit</p>', unsafe_allow_html=True)
+st.markdown('<p class="sub-header">Multi-Model Deep Learning App: CNN, RNN & LSTM</p>', unsafe_allow_html=True)
 
-# Load Model directly from local directory (mnist_model.h5)
 @st.cache_resource
-def load_model():
-    model_path = 'mnist_model.h5'
-    return tf.keras.models.load_model(model_path)
+def load_models():
+    cnn = tf.keras.models.load_model('mnist_model.h5')
+    rnn = tf.keras.models.load_model('rnn_model.h5')
+    lstm = tf.keras.models.load_model('lstm_model.h5')
+    return cnn, rnn, lstm
 
-with st.spinner("Loading AI model... Please wait."):
-    model = load_model()
+with st.spinner("Loading CNN, RNN & LSTM models..."):
+    cnn_model, rnn_model, lstm_model = load_models()
 
-# Sidebar Info
+# Sidebar Model Selection
 with st.sidebar:
-    st.title("📊 Project Dashboard")
-    st.info("This application predicts handwritten digits (0 to 9) with high accuracy using a Convolutional Neural Network (CNN).")
+    st.title("⚙️ Model Settings")
+    selected_model = st.selectbox(
+        "Choose Architecture:",
+        ("CNN (Part A - Spatial)", "LSTM (Part B - Sequential)", "SimpleRNN (Part B - Sequential)")
+    )
     st.markdown("---")
-    st.markdown("### 🎯 Model Overview")
-    st.write("- **Architecture:** Convolutional Neural Network (CNN)")
-    st.write("- **Dataset:** MNIST Dataset")
-    st.write("- **Target Accuracy:** ~99%")
-    st.write("- **Framework:** TensorFlow / Keras")
+    st.markdown("### 📊 Architecture Comparison")
+    st.write("- **CNN:** ~99% Accuracy (2D Image Grid)")
+    st.write("- **LSTM:** ~98% Accuracy (28x28 Sequence with Gates)")
+    st.write("- **SimpleRNN:** ~95% Accuracy (28x28 Basic Sequence)")
 
-# Main Layout
 col1, col2 = st.columns(2, gap="large")
 
 with col1:
     st.markdown("### 📤 Upload Digit Image")
-    st.markdown("Please upload a clear image of a handwritten digit (0-9):")
     uploaded_file = st.file_uploader("Choose an image...", type=["png", "jpg", "jpeg"])
-    
     if uploaded_file is not None:
         image = Image.open(uploaded_file)
         st.image(image, caption="Uploaded Digit Image", width=280)
@@ -75,21 +50,27 @@ with col1:
 with col2:
     st.markdown("### 🔍 Prediction & Analytics")
     if uploaded_file is not None:
-        with st.spinner("Analyzing digit..."):
-            processed_img = image.convert('L').resize((28, 28))
-            img_array = np.array(processed_img) / 255.0
-            img_array = img_array.reshape(1, 28, 28, 1)
-            
-            preds = model.predict(img_array)
-            pred_idx = np.argmax(preds[0])
-            confidence = float(np.max(preds[0])) * 100
-        
-        # Display Results
+        processed_img = image.convert('L').resize((28, 28))
+        img_array = np.array(processed_img) / 255.0
+
+        # Shape adjustment based on selected model
+        if "CNN" in selected_model:
+            input_data = img_array.reshape(1, 28, 28, 1)
+            model = cnn_model
+        elif "LSTM" in selected_model:
+            input_data = img_array.reshape(1, 28, 28)
+            model = lstm_model
+        else:
+            input_data = img_array.reshape(1, 28, 28)
+            model = rnn_model
+
+        preds = model.predict(input_data)
+        pred_idx = np.argmax(preds[0])
+        confidence = float(np.max(preds[0])) * 100
+
+        st.info(f"**Active Model:** {selected_model}")
         st.success(f"### Predicted Digit: **{pred_idx}**")
         st.metric(label="Confidence Score", value=f"{confidence:.2f}%")
         st.progress(int(confidence))
-        
-        st.markdown("---")
-        st.info("💡 **Tip:** For best accuracy, use dark writing on a clean white background.")
     else:
-        st.info("👈 Please upload a digit image from the left panel to see predictions.")
+        st.info("👈 Left panel se digit image upload karein aur sidebar se CNN, RNN ya LSTM select karein.")
