@@ -73,4 +73,4 @@ with col2:
         st.metric(label="Confidence Score", value=f"{confidence:.2f}%")
         st.progress(int(confidence))
     else:
-        st.info("👈 Left panel se digit image upload karein aur sidebar se CNN, RNN ya LSTM select karein.")
+        st.info("👈 Upload a digit image on the left and select CNN, LSTM, or SimpleRNN from the sidebar.")
